@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Пары ФУ"><meta name="theme-color" content="#00696e">
+<link rel="apple-touch-icon" href="icon180.png"><link rel="manifest" href="manifest.json"><title>Расписание ФУ</title><style>
+body{margin:0;background:#f4f7f7;color:#14282f;font:16px/1.4 -apple-system,system-ui,sans-serif}
+header{background:#00696e;color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 18px 20px}h1,h2{font-family:Georgia,serif;margin:4px 0}h1{font-size:2.2rem}h2{font-size:1.1rem}
+header:after{content:"";display:block;width:60px;height:3px;background:#c9a45c;margin-top:12px}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 20px);max-width:520px;margin:auto}
+select,button{font:inherit;border:0;border-radius:12px;background:#fff;color:#14282f;padding:10px}select{width:100%}
+nav{display:flex;gap:4px;margin:12px 0}nav button{flex:1;padding:8px 0}button[aria-pressed=true]{background:#00696e;color:#fff}
+article{display:flex;gap:12px;background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;border-left:5px solid #00696e}
+article>div:first-child{min-width:54px;color:#00696e;font-weight:700}p,small{color:#697a80;margin:2px 0;display:block}
+</style></head><body><header>Финансовый университет<h1>Расписание</h1><div id="sub"></div></header>
+<main><select id="g" aria-label="Группа"></select><nav id="days"></nav><div id="list"></div><small>Неофициальное приложение.</small></main><script>
+const $=i=>document.getElementById(i),ME='Бизнес-информатика · Группа 2';
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const get=()=>{try{return localStorage.getItem('fu-group')}catch(e){return null}};
+let D={},d=new Date();d.setHours(12,0,0,0);if(d.getDay()===0)d.setDate(d.getDate()+1);
+const key=x=>x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
+const shift=n=>{d.setDate(d.getDate()+n);draw()};
+function draw(){
+const g=$('g').value,mon=new Date(d);mon.setDate(d.getDate()-(d.getDay()+6)%7);
+$('sub').textContent=g===ME?'Бизнес-информатика · БИ-2':g;
+const nav=[['‹',-7]].map(([t,n])=>{const b=el('button',t);b.setAttribute('aria-label','Прошлая неделя');b.onclick=()=>shift(n);return b});
+['Пн','Вт','Ср','Чт','Пт','Сб'].forEach((n,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const b=el('button',n);b.append(el('br'),String(x.getDate()));b.setAttribute('aria-pressed',key(x)===key(d));b.onclick=()=>{d=x;draw()};nav.push(b)});
+const nx=el('button','›');nx.setAttribute('aria-label','Следующая неделя');nx.onclick=()=>shift(7);nav.push(nx);$('days').replaceChildren(...nav);
+const day=D[key(d)],list=day&&day[g];
+const rows=(list||[]).map(([n,t,s,who,a])=>{const c=el('article'),l=el('div',t.split('-')[0]),r=el('div');l.append(el('small',t.split('-')[1]));r.append(el('h2',s),el('p',a?'Ауд. '+a:''),el('p',who));c.append(l,r);return c});
+$('list').replaceChildren(...(rows.length?rows:[el('p',day?'В этот день пар нет.':'Расписание на эту дату ещё не загружено.')]))}
+$('g').onchange=()=>{try{localStorage.setItem('fu-group',$('g').value)}catch(e){}draw()};
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{D=j;const names=[...new Set(Object.values(D).flatMap(Object.keys))];$('g').replaceChildren(...names.map(n=>new Option(n,n)));$('g').value=names.includes(get())?get():ME;draw()}).catch(()=>$('list').replaceChildren(el('p','Не удалось загрузить расписание. Проверьте интернет.')));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
